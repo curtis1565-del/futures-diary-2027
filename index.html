@@ -1817,10 +1817,11 @@ if (matchMedia('(hover: hover)').matches) {
   cal.addEventListener('pointerover', show); cal.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) show(e); }); cal.addEventListener('pointerleave', () => { hp.hidden = true; }); cal.addEventListener('focusout', () => { hp.hidden = true; }); cal.addEventListener('click', () => { hp.hidden = true; });
 }
 /* 分頁列、手機底部列：看到哪一區就亮哪一顆 */
-const seen = new Set(); let navHold = 0;      // 走勢和月曆在電腦上並排，同時看到時亮前面那一格；剛點過的以點的為準
+const seen = new Set(); let navHold = 0, picked = '';      // 走勢和月曆在電腦上並排，同時看到時亮前面那一格；剛點過的以點的為準
 const lightNav = id => $$('.dock a, .tabs a').forEach(l => l.dataset.nav === id ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
-document.addEventListener('click', e => { const l = e.target.closest('a[data-nav]'); if (l) { navHold = Date.now() + 1200; lightNav(l.dataset.nav); } });
-const nav = new IntersectionObserver(es => { for (const x of es) seen[x.isIntersecting ? 'add' : 'delete'](x.target.id); if (Date.now() < navHold) return; const id = ['quick', 'kpi', 'sec-chart', 'sec-cal', 'sec-stats', 'sec-log', 'sec-data'].find(k => seen.has(k)); if (id) lightNav(id === 'quick' || id === 'kpi' ? 'top' : id); }, { rootMargin: '-42% 0px -52% 0px' });
+document.addEventListener('click', e => { const l = e.target.closest('a[data-nav]'); if (l) { picked = l.dataset.nav; navHold = Date.now() + 3000; lightNav(picked); } });
+document.addEventListener('scrollend', () => { navHold = 0; });
+const nav = new IntersectionObserver(es => { for (const x of es) seen[x.isIntersecting ? 'add' : 'delete'](x.target.id); const there = picked === 'top' ? seen.has('quick') || seen.has('kpi') : seen.has(picked); if (!there && Date.now() < navHold) return; if (!there) picked = ''; const id = picked || ['quick', 'kpi', 'sec-chart', 'sec-cal', 'sec-stats', 'sec-log', 'sec-data'].find(k => seen.has(k)); if (id) lightNav(id === 'top' || id === 'quick' || id === 'kpi' ? 'top' : id); }, { rootMargin: '-42% 0px -52% 0px' });
 [$('#quick'), $('#kpi'), $('#sec-chart'), $('#sec-cal'), $('#sec-stats'), $('#sec-log'), $('#sec-data')].forEach(x => nav.observe(x));
 
 isMobile.addEventListener('change', () => render());
